@@ -21,7 +21,13 @@ jobs:
         uses: android-actions/setup-android@v3
 
       - name: Install SDK packages
-        run: sdkmanager "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+        run: |
+          set -x
+          which sdkmanager || true
+          SDKMANAGER=$(command -v sdkmanager || echo "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager")
+          "$SDKMANAGER" --version
+          (yes || true) | "$SDKMANAGER" --licenses > /dev/null 2>&1 || true
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       - name: Gradle cache
         uses: actions/cache@v4
@@ -32,17 +38,24 @@ jobs:
           key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle.kts', 'gradle/libs.versions.toml', 'gradle/wrapper/gradle-wrapper.properties') }}
           restore-keys: gradle-${{ runner.os }}-
 
-      - name: Make wrapper executable
-        run: chmod +x ./gradlew
+      - name: Build, unit test and compile instrumentation tests
+        run: |
+          set -o pipefail
+          chmod +x ./gradlew
+          ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleDebugAndroidTest --no-daemon --console=plain 2>&1 | tee ci-log.txt
 
-      - name: Build, unit test and lint
-        run: ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug --no-daemon --console=plain
-
-      - name: Compile instrumentation tests
-        run: ./gradlew :app:assembleDebugAndroidTest --no-daemon --console=plain
-
-      - name: Upload debug APK
+      - name: Publish debug APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: northstar-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Save CI log on failure
+        if: failure()
+        run: |
+          git config user.name "Northstar CI"
+          git config user.email "northstar@users.noreply.github.com"
+          git checkout -B ci-log
+          git add -f ci-log.txt
+          git commit -m "CI failure log" || true
+          git push -f origin HEAD:ci-log || echo PUSH_FAILED
