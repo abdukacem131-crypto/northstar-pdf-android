@@ -1,0 +1,45 @@
+name: Import Northstar Android source
+
+on:
+  push:
+    paths:
+      - .github/workflows/import-source.yml
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and unpack source
+        run: |
+          set -euo pipefail
+          page="https://tmpfiles.org/wceCAGpdDxvA/northstar-native-src.tar.gz"
+          url=$(curl -fsSL --retry 5 "$page" | grep -oE 'https://tmpfiles\.org/dl/[^"<> ]+' | head -1)
+          test -n "$url"
+          curl -fsSL --retry 5 -o /tmp/northstar-native-src.tar.gz "$url"
+          tar -tzf /tmp/northstar-native-src.tar.gz | head -5
+          tar -xzf /tmp/northstar-native-src.tar.gz --strip-components=1 -C .
+          rm -f .github/workflows/import-source.yml
+          git config user.name "Northstar Builder"
+          git config user.email "northstar@users.noreply.github.com"
+          git add -A
+          git commit -m "Import native Android app source (northstar-native v0.1.0-dev)"
+          git push
+      - name: Publish preview APK release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          page="https://tmpfiles.org/wheQA4pbDhut/app-release.apk"
+          url=$(curl -fsSL --retry 5 "$page" | grep -oE 'https://tmpfiles\.org/dl/[^"<> ]+' | head -1)
+          test -n "$url"
+          curl -fsSL --retry 5 -o /tmp/Northstar-PDF-0.1.0-dev.apk "$url"
+          ls -l /tmp/Northstar-PDF-0.1.0-dev.apk
+          if ! gh release view v0.1.0-dev >/dev/null 2>&1; then
+            gh release create v0.1.0-dev /tmp/Northstar-PDF-0.1.0-dev.apk \
+              --title "Northstar PDF 0.1.0-dev (preview APK)" \
+              --notes "Preview build of the native Android app. Never run on a device yet. Signed with a development key. Not for Play Store."
+          fi
