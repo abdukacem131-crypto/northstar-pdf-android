@@ -13,23 +13,66 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Push test
+      - name: Download and unpack source
         run: |
-          set -x
-          {
-            echo "whoami: $(id)"
-            echo "date: $(date -u)"
-            echo "--- tmpfiles page fetch"
-            curl -sSL --max-time 60 -o /tmp/page.html -w 'page_http=%{http_code}\n' 'https://tmpfiles.org/wceCAGpdDxvA/northstar-native-src.tar.gz'
-            wc -c /tmp/page.html
-            head -c 4000 /tmp/page.html
-            echo
-            echo "--- dl urls"
-            grep -oE 'https://tmpfiles\.org/dl/[^"<> ]+' /tmp/page.html || true
-          } > push-test.txt 2>&1
+          set -uo pipefail
+          exec > >(tee /tmp/diag-run.txt) 2>&1
+          set -eux
+          UA='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36'
+          page='https://tmpfiles.org/wceCAGpdDxvA/northstar-native-src.tar.gz'
+          curl -sSL --max-time 60 -A "$UA" -o /tmp/page.html -w 'page_http=%{http_code}\n' "$page"
+          url=$(grep -oE 'https://tmpfiles\.org/dl/[^"<> ]+' /tmp/page.html | sort -u | head -1)
+          echo "url=$url"
+          test -n "$url"
+          ok=0
+          for attempt in 1 2 3; do
+            curl -sSL --max-time 120 -A "$UA" -e "$page" -o /tmp/northstar-native-src.tar.gz -w 'dl_http=%{http_code} size=%{size_download}\n' "$url" || true
+            if gzip -t /tmp/northstar-native-src.tar.gz 2>/dev/null; then ok=1; break; fi
+            sleep 5
+          done
+          test "$ok" = 1
+          tar -xzf /tmp/northstar-native-src.tar.gz --strip-components=1 -C .
+          rm -rf .github
+          ls -la
           git config user.name "Northstar Builder"
           git config user.email "northstar@users.noreply.github.com"
-          git add push-test.txt
-          git commit -m "Add workflow push test" || true
+          git add -A
+          git commit -m "Import native Android app source (northstar-native v0.1.0-dev)"
+          git push origin HEAD:main
+      - name: Publish preview APK release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          UA='Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36'
+          page='https://tmpfiles.org/wheQA4pbDhut/app-release.apk'
+          curl -sSL --max-time 60 -A "$UA" -o /tmp/apk-page.html "$page"
+          url=$(grep -oE 'https://tmpfiles\.org/dl/[^"<> ]+' /tmp/apk-page.html | sort -u | head -1)
+          test -n "$url"
+          ok=0
+          for attempt in 1 2 3; do
+            curl -sSL --max-time 240 -A "$UA" -e "$page" -o /tmp/Northstar-PDF-0.1.0-dev.apk "$url" || true
+            if unzip -tq /tmp/Northstar-PDF-0.1.0-dev.apk >/dev/null 2>&1; then ok=1; break; fi
+            sleep 5
+          done
+          test "$ok" = 1
+          ls -l /tmp/Northstar-PDF-0.1.0-dev.apk
+          if gh release view v0.1.0-dev >/dev/null 2>&1; then
+            gh release upload v0.1.0-dev /tmp/Northstar-PDF-0.1.0-dev.apk --clobber
+          else
+            gh release create v0.1.0-dev /tmp/Northstar-PDF-0.1.0-dev.apk --title "Northstar PDF 0.1.0-dev (preview APK)" --notes "Preview build of the native Android app. Never run on a device yet. Signed with a development key. Not for Play Store."
+          fi
+      - name: Save diagnostics on failure
+        if: failure()
+        run: |
+          mkdir -p _diag
+          cp -f /tmp/diag-run.txt _diag/diag-run.txt || echo "no diag-run.txt" > _diag/diag-run.txt
+          cp -f /tmp/page.html _diag/diag-page.html || true
+          cp -f /tmp/apk-page.html _diag/diag-apk-page.html || true
+          rm -rf .github
+          git config user.name "Northstar Builder"
+          git config user.email "northstar@users.noreply.github.com"
+          git pull --rebase origin main || true
+          git add -A
+          git commit -m "Add import diagnostics" || true
           git push origin HEAD:main || echo PUSH_FAILED
-          echo "exit_of_push=$?"
