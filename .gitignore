@@ -1,0 +1,41 @@
+# Gradle
+.gradle/
+**/build/
+!gradle/wrapper/gradle-wrapper.jar
+local.properties
+gradle.properties.local
+*.hprof
+
+# Android Studio / IntelliJ
+.idea/
+*.iml
+*.ipr
+*.iws
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+*.ap_
+*.dex
+*.class
+
+# Signing and secrets - never commit these
+keystore.properties
+*.jks
+*.keystore
+*.p12
+signing/
+secrets.properties
+.env
+.env.*
+
+# Local configuration
+/app/src/main/res/values/local_config.xml
+/app/src/debug/res/values/local_config.xml
+
+# Generated / OS
+.DS_Store
+Thumbs.db
+.kotlin/
+app/schemas/*.json.tmp

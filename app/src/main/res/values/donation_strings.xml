@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="donation_title">Donate &amp; feedback</string>
+    <string name="donation_made_by">Made by %1$s</string>
+    <string name="donation_intro">Northstar PDF is made by one developer. It has no ads and no account.</string>
+    <string name="donation_optional_heading">Donations are optional</string>
+    <string name="donation_optional_body">Giving money is a choice. It is not a purchase, and it does not unlock any feature. The app has no payment processing inside it.</string>
+    <string name="donation_examples">Other example amounts: %1$s or %2$s. These are only examples.</string>
+    <string name="donation_wallet_heading">Phone wallet number</string>
+    <string name="donation_wallet_help">Send a donation from your phone wallet app to this number. Always check the name before you send money.</string>
+    <string name="donation_copy">Copy</string>
+    <string name="donation_copied">Wallet number copied</string>
+    <string name="donation_methods_note">Payment methods may change in the future. The app itself never asks for money and never processes a payment.</string>
+    <string name="donation_feedback_heading">Send feedback</string>
+    <string name="donation_feedback_body">Have an idea, a bug report, or a question? Send a WhatsApp message. Only send what you choose to type in WhatsApp; the app does not attach documents automatically.</string>
+    <string name="donation_whatsapp_number">WhatsApp: %1$s</string>
+    <string name="donation_whatsapp_button">Message on WhatsApp</string>
+    <string name="donation_whatsapp_prefill">Hello Abdelrahman, I have feedback about Northstar PDF:</string>
+    <string name="donation_no_whatsapp">No app can open WhatsApp links on this device.</string>
+    <string name="donation_footer">Northstar PDF %1$s · Documents stay on this device unless you share them. No analytics, no account, no tracking.</string>
+</resources>

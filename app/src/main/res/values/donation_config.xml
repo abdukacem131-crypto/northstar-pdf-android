@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Single source of truth for contact and donation details.
+  Change these values to update the Donate & feedback page. Do not copy them into Kotlin files.
+
+  The wallet number below is shown exactly as supplied by the product owner.
+  WhatsApp needs a full international number. The supplied Egyptian local number
+  (011 1752 1881) is stored as +20 111 752 1881 for the wa.me link only.
+-->
+<resources>
+    <string name="donation_author" translatable="false">Abdelrahman Kacem</string>
+    <string name="donation_wallet_display" translatable="false">+01117521881</string>
+    <string name="donation_whatsapp_e164" translatable="false">+201117521881</string>
+    <string name="donation_whatsapp_display" translatable="false">+20 111 752 1881</string>
+    <string name="donation_coffee_label" translatable="false">Buy me a coffee</string>
+    <string name="donation_coffee_amount" translatable="false">35 EGP</string>
+    <string name="donation_extra_amount_one" translatable="false">70 EGP</string>
+    <string name="donation_extra_amount_two" translatable="false">150 EGP</string>
+</resources>
