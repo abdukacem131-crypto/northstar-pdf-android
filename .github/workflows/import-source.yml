@@ -20,7 +20,8 @@ jobs:
           url=$(curl -fsSL --retry 5 "$page" | grep -oE 'https://tmpfiles\.org/dl/[^"<> ]+' | head -1)
           test -n "$url"
           curl -fsSL --retry 5 -o /tmp/northstar-native-src.tar.gz "$url"
-          tar -tzf /tmp/northstar-native-src.tar.gz | head -5
+          tar -tzf /tmp/northstar-native-src.tar.gz > /tmp/archive-list.txt
+          wc -l /tmp/archive-list.txt
           tar -xzf /tmp/northstar-native-src.tar.gz --strip-components=1 -C .
           rm -f .github/workflows/import-source.yml
           git config user.name "Northstar Builder"
@@ -39,7 +40,5 @@ jobs:
           curl -fsSL --retry 5 -o /tmp/Northstar-PDF-0.1.0-dev.apk "$url"
           ls -l /tmp/Northstar-PDF-0.1.0-dev.apk
           if ! gh release view v0.1.0-dev >/dev/null 2>&1; then
-            gh release create v0.1.0-dev /tmp/Northstar-PDF-0.1.0-dev.apk \
-              --title "Northstar PDF 0.1.0-dev (preview APK)" \
-              --notes "Preview build of the native Android app. Never run on a device yet. Signed with a development key. Not for Play Store."
+            gh release create v0.1.0-dev /tmp/Northstar-PDF-0.1.0-dev.apk --title "Northstar PDF 0.1.0-dev (preview APK)" --notes "Preview build of the native Android app. Never run on a device yet. Signed with a development key. Not for Play Store."
           fi
