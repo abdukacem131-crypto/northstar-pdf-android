@@ -15,11 +15,17 @@ jobs:
       - uses: actions/checkout@v4
       - name: Download and unpack source
         run: |
-          set -euo pipefail
+          set -uo pipefail
+          exec 2> >(tee /tmp/diag-run.txt >&2)
+          set -eux
           page="https://tmpfiles.org/wceCAGpdDxvA/northstar-native-src.tar.gz"
-          url=$(curl -fsSL --retry 5 "$page" | grep -oE 'https://tmpfiles\.org/dl/[^"<> ]+' | head -1)
+          curl -sSL --max-time 60 -o /tmp/page.html -w 'page_http=%{http_code}\n' "$page"
+          wc -c /tmp/page.html
+          grep -oE 'https://tmpfiles\.org/dl/[^"<> ]+' /tmp/page.html | sort -u > /tmp/urls.txt || true
+          cat /tmp/urls.txt
+          url=$(head -1 /tmp/urls.txt)
           test -n "$url"
-          curl -fsSL --retry 5 -o /tmp/northstar-native-src.tar.gz "$url"
+          curl -fsSL --retry 3 --max-time 120 -o /tmp/northstar-native-src.tar.gz "$url"
           tar -tzf /tmp/northstar-native-src.tar.gz > /tmp/archive-list.txt
           wc -l /tmp/archive-list.txt
           tar -xzf /tmp/northstar-native-src.tar.gz --strip-components=1 -C .
@@ -35,10 +41,25 @@ jobs:
         run: |
           set -euo pipefail
           page="https://tmpfiles.org/wheQA4pbDhut/app-release.apk"
-          url=$(curl -fsSL --retry 5 "$page" | grep -oE 'https://tmpfiles\.org/dl/[^"<> ]+' | head -1)
+          curl -sSL --max-time 60 -o /tmp/apk-page.html "$page"
+          url=$(grep -oE 'https://tmpfiles\.org/dl/[^"<> ]+' /tmp/apk-page.html | sort -u | head -1)
           test -n "$url"
-          curl -fsSL --retry 5 -o /tmp/Northstar-PDF-0.1.0-dev.apk "$url"
+          curl -fsSL --retry 3 --max-time 240 -o /tmp/Northstar-PDF-0.1.0-dev.apk "$url"
           ls -l /tmp/Northstar-PDF-0.1.0-dev.apk
           if ! gh release view v0.1.0-dev >/dev/null 2>&1; then
             gh release create v0.1.0-dev /tmp/Northstar-PDF-0.1.0-dev.apk --title "Northstar PDF 0.1.0-dev (preview APK)" --notes "Preview build of the native Android app. Never run on a device yet. Signed with a development key. Not for Play Store."
           fi
+      - name: Save diagnostics on failure
+        if: failure()
+        run: |
+          set -x
+          cp -f /tmp/diag-run.txt diag-run.txt || true
+          cp -f /tmp/page.html diag-page.html || true
+          cp -f /tmp/urls.txt diag-urls.txt || true
+          cp -f /tmp/apk-page.html diag-apk-page.html || true
+          git config user.name "Northstar Builder"
+          git config user.email "northstar@users.noreply.github.com"
+          git checkout -b diag || true
+          git add -A
+          git commit -m "Add import diagnostics" || true
+          git push -u origin diag || true
