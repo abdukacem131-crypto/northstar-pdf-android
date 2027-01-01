@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -31,12 +31,13 @@ jobs:
           SDKMANAGER="$SDK_ROOT/cmdline-tools/latest/bin/sdkmanager"
           test -x "$SDKMANAGER"
           yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          "$SDKMANAGER" "platforms;android-35" "build-tools;35.0.0" "platform-tools" 2>&1 | tee -a ci-log.txt
 
       - name: Build, unit test, lint and compile instrumentation tests
         run: |
+          set -o pipefail
           chmod +x ./gradlew
-          ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleDebugAndroidTest --no-daemon --console=plain
+          ./gradlew :app:assembleDebug :app:testDebugUnitTest :app:lintDebug :app:assembleDebugAndroidTest --no-daemon --console=plain 2>&1 | tee -a ci-log.txt
 
       - name: Upload debug APK
         uses: actions/upload-artifact@v4
@@ -50,5 +51,19 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          set -x
           cp app/build/outputs/apk/debug/app-debug.apk /tmp/Northstar-PDF-0.1.0-dev-debug.apk
           gh release upload v0.1.0-dev /tmp/Northstar-PDF-0.1.0-dev-debug.apk --clobber
+
+      - name: Save CI log on failure
+        if: failure() && github.ref == 'refs/heads/main'
+        run: |
+          mkdir -p _ci
+          cp -f ci-log.txt _ci/last-failure-log.txt || echo "no ci-log.txt" > _ci/last-failure-log.txt
+          git config user.name "Northstar CI"
+          git config user.email "northstar@users.noreply.github.com"
+          git fetch origin main
+          git reset --soft origin/main || true
+          git add -f _ci/last-failure-log.txt
+          git commit -m "Save CI failure log" || true
+          git push origin HEAD:main || echo PUSH_FAILED
