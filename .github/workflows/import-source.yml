@@ -52,14 +52,14 @@ jobs:
       - name: Save diagnostics on failure
         if: failure()
         run: |
-          set -x
-          cp -f /tmp/diag-run.txt diag-run.txt || true
-          cp -f /tmp/page.html diag-page.html || true
-          cp -f /tmp/urls.txt diag-urls.txt || true
-          cp -f /tmp/apk-page.html diag-apk-page.html || true
+          mkdir -p _diag
+          cp -f /tmp/diag-run.txt _diag/diag-run.txt || echo "no diag-run.txt" > _diag/diag-run.txt
+          cp -f /tmp/page.html _diag/diag-page.html || true
+          cp -f /tmp/urls.txt _diag/diag-urls.txt || true
+          cp -f /tmp/archive-list.txt _diag/diag-archive-list.txt || true
+          cp -f /tmp/apk-page.html _diag/diag-apk-page.html || true
           git config user.name "Northstar Builder"
           git config user.email "northstar@users.noreply.github.com"
-          git checkout -b diag || true
           git add -A
           git commit -m "Add import diagnostics" || true
-          git push -u origin diag || true
+          git push origin HEAD:diag-save && echo PUSH_OK || echo PUSH_FAILED
